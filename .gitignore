@@ -1,0 +1,26 @@
+# Django
+*.pyc
+__pycache__/
+*.sqlite3
+db.sqlite3
+*.log
+
+# Environment
+.env
+.venv
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Static files (si usas collectstatic)
+staticfiles/
+media/
