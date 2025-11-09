@@ -1,0 +1,426 @@
+{% extends 'acceso/base.html' %}
+
+{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block page_title %}Gestión de Usuarios{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Gestión de Usuarios del Sistema</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgregarUsuario">
+                            <i class="fas fa-user-plus me-2"></i>Agregar Usuario
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Usuarios Registrados</h5>
+                    <span class="badge bg-primary">{{ usuarios.count }} usuarios</span>
+                </div>
+                <div class="card-body">
+                    {% if usuarios %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Nombre Completo</th>
+                                    <th>UID Tarjeta</th>
+                                    <th>Rol</th>
+                                    <th>Fecha Registro</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for usuario in usuarios %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-circle bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                {{ usuario.usuario.username|first|upper }}
+                                            </div>
+                                            <div>
+                                                <strong>{{ usuario.usuario.username }}</strong>
+                                                {% if usuario.usuario.email %}
+                                                    <br><small class="text-muted">{{ usuario.usuario.email }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if usuario.usuario.first_name or usuario.usuario.last_name %}
+                                            {{ usuario.usuario.first_name }} {{ usuario.usuario.last_name }}
+                                        {% else %}
+                                            <span class="text-muted">No especificado</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if usuario.uid_tarjeta %}
+                                            <code class="bg-light p-1 rounded">{{ usuario.uid_tarjeta }}</code>
+                                        {% else %}
+                                            <span class="text-muted">No asignada</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if usuario.rol == 'admin' %}bg-danger
+                                            {% elif usuario.rol == 'seguridad' %}bg-warning
+                                            {% elif usuario.rol == 'visitante' %}bg-info
+                                            {% else %}bg-primary{% endif %}">
+                                            {{ usuario.get_rol_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ usuario.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                                    <td>
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalEditarUsuario"
+                                                    onclick="cargarDatosUsuario({{ usuario.id }}, '{{ usuario.usuario.username }}', '{{ usuario.usuario.first_name }}', '{{ usuario.usuario.last_name }}', '{{ usuario.usuario.email }}', '{{ usuario.rol }}', '{{ usuario.uid_tarjeta|default:"" }}')">
+                                                <i class="fas fa-edit"></i> Editar
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalEliminarUsuario"
+                                                    data-user-id="{{ usuario.id }}"
+                                                    data-user-name="{{ usuario.usuario.username }}">
+                                                <i class="fas fa-trash"></i> Eliminar
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay usuarios registrados</h5>
+                        <p class="text-muted">Haz clic en "Agregar Usuario" para crear el primero</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAgregarUsuario" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">➕ Agregar Nuevo Usuario</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre de Usuario *</label>
+                                <input type="text" name="username" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Contraseña *</label>
+                                <input type="password" name="password" class="form-control" required>
+                                <small class="form-text text-muted">Solo necesaria para crear el usuario</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre</label>
+                                <input type="text" name="first_name" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Apellido</label>
+                                <input type="text" name="last_name" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Rol</label>
+                                <select name="rol" class="form-select">
+                                    <option value="empleado">Empleado</option>
+                                    <option value="admin">Administrador</option>
+                                    <option value="seguridad">Personal de Seguridad</option>
+                                    <option value="visitante">Visitante</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label">UID de Tarjeta RFID</label>
+                                <input type="text" name="uid_tarjeta" class="form-control" placeholder="Ej: 239925ab">
+                                <small class="form-text text-muted">
+                                    Escanee una tarjeta en el Monitor en Tiempo Real y copie el UID
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-2"></i>Guardar Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarUsuario" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">✏️ Editar Usuario</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEditarUsuario" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre de Usuario</label>
+                                <input type="text" id="edit-username" class="form-control" readonly>
+                                <small class="form-text text-muted">El nombre de usuario no se puede modificar</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Fecha de Registro</label>
+                                <input type="text" id="edit-fecha-registro" class="form-control" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre</label>
+                                <input type="text" name="first_name" id="edit-first-name" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Apellido</label>
+                                <input type="text" name="last_name" id="edit-last-name" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" id="edit-email" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Rol</label>
+                                <select name="rol" id="edit-rol" class="form-select">
+                                    <option value="empleado">Empleado</option>
+                                    <option value="admin">Administrador</option>
+                                    <option value="seguridad">Personal de Seguridad</option>
+                                    <option value="visitante">Visitante</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label">UID de Tarjeta RFID</label>
+                                <input type="text" name="uid_tarjeta" id="edit-uid-tarjeta" class="form-control" placeholder="Ej: 239925ab">
+                                <small class="form-text text-muted">
+                                    Dejar vacío para quitar la tarjeta asignada
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="user_id" id="edit-user-id">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save me-2"></i>Actualizar Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEliminarUsuario" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">🗑️ Eliminar Usuario</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                    <h5>¿Estás seguro de eliminar este usuario?</h5>
+                    <p class="text-muted">Estás a punto de eliminar al usuario: <strong id="nombreUsuarioEliminar"></strong></p>
+                    <p class="text-danger"><small>Esta acción no se puede deshacer.</small></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="formEliminarUsuario" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" id="delete-user-id">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-2"></i>Eliminar Usuario
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Información sobre UIDs RFID</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <strong>¿Cómo obtener el UID de una tarjeta?</strong>
+                    <ol class="mb-0 mt-2">
+                        <li>Ve a la página de <a href="{% url 'acceso_tiempo_real' %}" class="alert-link">Monitor en Tiempo Real</a></li>
+                        <li>Escanea tu tarjeta RFID</li>
+                        <li>El UID aparecerá en la consola de Django</li>
+                        <li>Copia el UID y pégala en el formulario al crear/editar usuario</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .avatar-circle {
+        font-weight: bold;
+        font-size: 16px;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.075);
+    }
+    .modal-header {
+        border-bottom: 2px solid rgba(0,0,0,0.1);
+    }
+    .modal-footer {
+        border-top: 2px solid rgba(0,0,0,0.1);
+    }
+    input[readonly] {
+        background-color: #f8f9fa;
+        opacity: 1;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function cargarDatosUsuario(userId, username, firstName, lastName, email, rol, uidTarjeta) {
+       
+        document.getElementById('edit-user-id').value = userId;
+        document.getElementById('edit-username').value = username;
+        document.getElementById('edit-first-name').value = firstName || '';
+        document.getElementById('edit-last-name').value = lastName || '';
+        document.getElementById('edit-email').value = email || '';
+        document.getElementById('edit-rol').value = rol;
+        document.getElementById('edit-uid-tarjeta').value = uidTarjeta || '';
+        
+  
+        document.getElementById('formEditarUsuario').action = `/editar-usuario/${userId}/`;
+        
+        document.querySelector('#modalEditarUsuario .modal-title').textContent = `✏️ Editar Usuario: ${username}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEliminar = document.getElementById('modalEliminarUsuario');
+        modalEliminar.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const userId = button.getAttribute('data-user-id');
+            const userName = button.getAttribute('data-user-name');
+            
+            document.getElementById('nombreUsuarioEliminar').textContent = userName;
+            document.getElementById('delete-user-id').value = userId;
+            document.getElementById('formEliminarUsuario').action = `/eliminar-usuario/${userId}/`;
+        });
+
+        {% if messages %}
+            {% for message in messages %}
+                showAlert('{{ message.tags }}', '{{ message }}');
+            {% endfor %}
+        {% endif %}
+    });
+
+    function showAlert(type, message) {
+        const alertClass = type === 'success' ? 'alert-success' : 
+                          type === 'error' ? 'alert-danger' : 
+                          type === 'warning' ? 'alert-warning' : 'alert-info';
+        
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert ${alertClass} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.container-fluid').firstChild);
+        
+        setTimeout(() => {
+            if (alertDiv.parentElement) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    document.getElementById('formEditarUsuario').addEventListener('submit', function(e) {
+        const uidTarjeta = document.getElementById('edit-uid-tarjeta').value.trim();
+        
+        if (uidTarjeta && !/^[0-9a-f]+$/.test(uidTarjeta)) {
+            e.preventDefault();
+            alert('El UID de la tarjeta debe contener solo números y letras de la A-F (hexadecimal)');
+            return false;
+        }
+        
+        return true;
+    });
+</script>
+{% endblock %}

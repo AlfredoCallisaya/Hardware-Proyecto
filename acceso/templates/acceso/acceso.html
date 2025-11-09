@@ -1,0 +1,291 @@
+{% extends 'acceso/base.html' %}
+
+{% block title %}Monitor en Tiempo Real{% endblock %}
+
+{% block page_title %}Monitor de Acceso en Tiempo Real{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Tarjeta de Estado -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3>🟢</h3>
+                    <h5>Sistema Activo</h5>
+                    <small class="text-muted">Monitorizando entrada</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 id="total-hoy">0</h3>
+                    <h5>Accesos Hoy</h5>
+                    <small class="text-muted">Total del día</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 id="permitidos-hoy">0</h3>
+                    <h5>Permitidos</h5>
+                    <small class="text-muted">Accesos autorizados</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 id="denegados-hoy">0</h3>
+                    <h5>Denegados</h5>
+                    <small class="text-muted">Intentos bloqueados</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Control de Acceso - Entrada Principal</h5>
+                </div>
+                <div class="card-body text-center p-5">
+                    <div id="status-indicator" class="status-pending">
+                        <i class="fas fa-door-closed fa-4x mb-3"></i>
+                        <h2 id="status-message">SISTEMA ACTIVO</h2>
+                        <p class="text-muted">Esperando identificación por RFID</p>
+                    </div>
+                    
+                    <div id="user-info" class="mt-4" style="display: none;">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h4 id="user-name"></h4>
+                                <p id="user-role" class="mb-1"></p>
+                                <small id="access-time" class="text-muted"></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Eventos Recientes</h5>
+                </div>
+                <div class="card-body">
+                    <div id="eventos-recientes" style="height: 400px; overflow-y: auto;">
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-history fa-2x mb-2"></i>
+                            <p>No hay eventos recientes</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .status-pending {
+        color: #6c757d;
+        border: 3px solid #dee2e6;
+        border-radius: 15px;
+        padding: 3rem;
+        background: #f8f9fa;
+        transition: all 0.5s ease;
+    }
+
+    .status-granted {
+        color: #198754;
+        border: 3px solid #198754;
+        background: #d1e7dd;
+        animation: pulse-green 2s infinite;
+    }
+
+    .status-denied {
+        color: #dc3545;
+        border: 3px solid #dc3545;
+        background: #f8d7da;
+        animation: pulse-red 2s infinite;
+    }
+
+    @keyframes pulse-green {
+        0% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.4); }
+        70% { box-shadow: 0 0 0 20px rgba(25, 135, 84, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+    }
+
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+        70% { box-shadow: 0 0 0 20px rgba(220, 53, 69, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+    }
+
+    .evento-item {
+        padding: 10px;
+        border-left: 4px solid #6c757d;
+        margin-bottom: 8px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+
+    .evento-permitido {
+        border-left-color: #198754;
+        background: #d1e7dd;
+    }
+
+    .evento-denegado {
+        border-left-color: #dc3545;
+        background: #f8d7da;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    class MonitorTiempoReal {
+        constructor() {
+            this.eventosContainer = document.getElementById('eventos-recientes');
+            this.contadores = {
+                total: 0,
+                permitidos: 0,
+                denegados: 0
+            };
+            this.init();
+        }
+
+        init() {
+            this.startPolling();
+            this.actualizarContadores();
+        }
+
+        startPolling() {
+            setInterval(() => this.verificarAcceso(), 500);
+        }
+
+        async verificarAcceso() {
+            try {
+                const response = await fetch('/check-rfid/');
+                
+                if (!response.ok) throw new Error('Error del servidor');
+                
+                const data = await response.json();
+                this.procesarRespuesta(data);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('status-message').innerHTML = '❌ ERROR DE CONEXIÓN';
+                document.getElementById('status-indicator').className = 'status-denied';
+            }
+        }
+
+        procesarRespuesta(data) {
+            const indicator = document.getElementById('status-indicator');
+            const message = document.getElementById('status-message');
+            const userInfo = document.getElementById('user-info');
+
+            console.log('Respuesta recibida:', data); 
+
+            if (data.mensaje.includes('PERMITIDO') || data.mensaje.includes('DENEGADO')) {
+                this.contadores.total++;
+                if (data.clase === 'ok') this.contadores.permitidos++;
+                if (data.clase === 'error') this.contadores.denegados++;
+                this.actualizarContadores();
+            }
+
+            if (data.mensaje.includes('PERMITIDO')) {
+                
+                indicator.className = 'status-granted';
+                message.innerHTML = 'ACCESO AUTORIZADO';
+                this.mostrarInfoUsuario(data.usuario);
+                this.agregarEvento(data.usuario, 'permitido', data.mensaje);
+                
+            } else if (data.mensaje.includes('DENEGADO')) {
+               
+                indicator.className = 'status-denied';
+                message.innerHTML = 'ACCESO DENEGADO';
+                this.ocultarInfoUsuario();
+                this.agregarEvento({nombre: 'TARJETA NO REGISTRADA'}, 'denegado', data.mensaje);
+                
+            } else if (data.mensaje.includes('Error') || data.mensaje.includes('desconectado')) {
+              
+                indicator.className = 'status-denied';
+                message.innerHTML = '❌ ' + data.mensaje;
+                this.ocultarInfoUsuario();
+            } else {
+                indicator.className = 'status-pending';
+                message.innerHTML = 'SISTEMA ACTIVO';
+                this.ocultarInfoUsuario();
+            }
+
+            if (data.mensaje.includes('PERMITIDO') || data.mensaje.includes('DENEGADO')) {
+                setTimeout(() => this.resetearMonitor(), 3000);
+            }
+        }
+
+        mostrarInfoUsuario(usuario) {
+            const userInfo = document.getElementById('user-info');
+            document.getElementById('user-name').textContent = usuario.nombre;
+            document.getElementById('user-role').textContent = usuario.rol;
+            document.getElementById('access-time').textContent = new Date().toLocaleTimeString();
+            userInfo.style.display = 'block';
+        }
+
+        ocultarInfoUsuario() {
+            document.getElementById('user-info').style.display = 'none';
+        }
+
+        resetearMonitor() {
+            const indicator = document.getElementById('status-indicator');
+            const message = document.getElementById('status-message');
+            
+            indicator.className = 'status-pending';
+            message.innerHTML = 'SISTEMA ACTIVO';
+            this.ocultarInfoUsuario();
+        }
+
+        agregarEvento(usuario, tipo, mensaje) {
+            const eventoDiv = document.createElement('div');
+            eventoDiv.className = `evento-item ${tipo === 'permitido' ? 'evento-permitido' : 'evento-denegado'}`;
+            
+            const icono = tipo === 'permitido' ? '✅' : '❌';
+            eventoDiv.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>${icono} ${usuario.nombre}</strong>
+                        <br>
+                        <small class="text-muted">${mensaje}</small>
+                    </div>
+                    <small>${new Date().toLocaleTimeString()}</small>
+                </div>
+            `;
+
+            this.eventosContainer.insertBefore(eventoDiv, this.eventosContainer.firstChild);
+            if (this.eventosContainer.children.length > 10) {
+                this.eventosContainer.removeChild(this.eventosContainer.lastChild);
+            }
+        }
+
+        actualizarContadores() {
+            document.getElementById('total-hoy').textContent = this.contadores.total;
+            document.getElementById('permitidos-hoy').textContent = this.contadores.permitidos;
+            document.getElementById('denegados-hoy').textContent = this.contadores.denegados;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        window.monitor = new MonitorTiempoReal();
+        
+        window.probarRFID = function() {
+            window.monitor.verificarAcceso();
+        };
+    });
+</script>
+{% endblock %}

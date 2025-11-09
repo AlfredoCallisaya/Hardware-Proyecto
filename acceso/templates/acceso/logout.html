@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Sesión cerrada{% endblock %}
+
+{% block content %}
+<div class="text-center">
+  <h2>Sesión cerrada</h2>
+  <p class="small-muted">Has cerrado sesión correctamente.</p>
+  <a class="btn btn-primary" href="{% url 'login' %}">Iniciar sesión</a>
+</div>
+{% endblock %}

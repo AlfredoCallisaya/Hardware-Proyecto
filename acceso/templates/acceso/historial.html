@@ -1,0 +1,364 @@
+{% extends 'acceso/base.html' %}
+
+{% block title %}Historial de Accesos{% endblock %}
+
+{% block page_title %}Historial de Accesos{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Filtros y Controles</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" id="filtrosForm">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Estado</label>
+                                <select name="estado" class="form-select">
+                                    <option value="">Todos los estados</option>
+                                    <option value="permitido" {% if request.GET.estado == 'permitido' %}selected{% endif %}>
+                                        Solo Permitidos
+                                    </option>
+                                    <option value="denegado" {% if request.GET.estado == 'denegado' %}selected{% endif %}>
+                                        Solo Denegados
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Fecha Desde</label>
+                                <input type="date" name="fecha_desde" class="form-control" 
+                                       value="{{ request.GET.fecha_desde }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Fecha Hasta</label>
+                                <input type="date" name="fecha_hasta" class="form-control"
+                                       value="{{ request.GET.fecha_hasta }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Usuario</label>
+                                <input type="text" name="usuario" class="form-control" 
+                                       value="{{ request.GET.usuario }}"
+                                       placeholder="Buscar usuario...">
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Registros por página</label>
+                                <select name="por_pagina" class="form-select">
+                                    <option value="5" {% if por_pagina == 5 %}selected{% endif %}>5 registros</option>
+                                    <option value="10" {% if por_pagina == 10 %}selected{% endif %}>10 registros</option>
+                                    <option value="25" {% if por_pagina == 25 %}selected{% endif %}>25 registros</option>
+                                    <option value="50" {% if por_pagina == 50 %}selected{% endif %}>50 registros</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="d-flex gap-2 w-100">
+                                    <button type="submit" class="btn btn-primary flex-fill">
+                                        <i class="fas fa-filter me-2"></i>Aplicar Filtros
+                                    </button>
+                                    <a href="{% url 'historial_accesos' %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-undo me-2"></i>Limpiar
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center bg-primary text-white">
+                <div class="card-body">
+                    <h3>{{ total_registros }}</h3>
+                    <h5>Total Registros</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-success text-white">
+                <div class="card-body">
+                    <h3>{{ total_permitidos }}</h3>
+                    <h5>Permitidos</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-danger text-white">
+                <div class="card-body">
+                    <h3>{{ total_denegados }}</h3>
+                    <h5>Denegados</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-info text-white">
+                <div class="card-body">
+                    <h3>{{ porcentaje_exito }}%</h3>
+                    <h5>Éxito</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Registro de Accesos</h5>
+                    <div>
+                        <span class="badge bg-dark me-2">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                        <span class="badge bg-primary">{{ historial.paginator.count }} registros</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if historial %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="tablaHistorial">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Fecha/Hora</th>
+                                    <th>Usuario</th>
+                                    <th>UID Tarjeta</th>
+                                    <th>Estado</th>
+                                    <th>Ubicación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for registro in historial %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <strong>{{ registro.fecha_hora|date:"d/m/Y" }}</strong>
+                                            <small class="text-muted">{{ registro.fecha_hora|date:"H:i:s" }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if registro.usuario %}
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-circle bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 12px;">
+                                                    {{ registro.usuario.username|first|upper }}
+                                                </div>
+                                                <div>
+                                                    <strong>{{ registro.usuario.get_full_name|default:registro.usuario.username }}</strong>
+                                                    {% if registro.usuario.email %}
+                                                        <br><small class="text-muted">{{ registro.usuario.email }}</small>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted fst-italic">
+                                                <i class="fas fa-question-circle me-1"></i>Tarjeta no registrada
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <code class="bg-light p-1 rounded">{{ registro.uid_tarjeta }}</code>
+                                    </td>
+                                    <td>
+                                        {% if registro.estado == 'permitido' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle me-1"></i>Permitido
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times-circle me-1"></i>Denegado
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ registro.ubicacion }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="Paginación del historial">
+                        <ul class="pagination justify-content-center mt-4">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% include 'acceso/pagination_params.html' with page=1 %}">
+                                        <i class="fas fa-angle-double-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% include 'acceso/pagination_params.html' with page=page_obj.previous_page_number %}">
+                                        <i class="fas fa-angle-left"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-double-left"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-left"></i></span>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item disabled">
+                                <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                            </li>
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% include 'acceso/pagination_params.html' with page=page_obj.next_page_number %}">
+                                        <i class="fas fa-angle-right"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% include 'acceso/pagination_params.html' with page=page_obj.paginator.num_pages %}">
+                                        <i class="fas fa-angle-double-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-right"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-double-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                        <div class="text-center text-muted mt-2">
+                            Mostrando {{ historial.start_index }} - {{ historial.end_index }} de {{ historial.paginator.count }} registros
+                        </div>
+                    </nav>
+                    {% endif %}
+
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay registros de acceso</h5>
+                        <p class="text-muted">Los registros aparecerán aquí cuando se escaneen tarjetas RFID</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Acciones Rápidas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-outline-primary" onclick="exportarCSV()">
+                            <i class="fas fa-file-export me-2"></i>Exportar a CSV
+                        </button>
+                        <button class="btn btn-outline-success" onclick="generarPDF()" id="btnPDF">
+                            <i class="fas fa-file-pdf me-2"></i>Guardar PDF
+                        </button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-info">
+                            <i class="fas fa-tachometer-alt me-2"></i>Volver al Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .avatar-circle {
+        font-weight: bold;
+        font-size: 12px;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.075);
+    }
+    .pagination .page-link {
+        color: #495057;
+    }
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+    
+    /* Estilos para el PDF */
+    @media print {
+        .card-header, .btn, .pagination, .row.mb-4:first-child, .row.mt-4:last-child {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    function exportarCSV() {
+        alert('Función de exportación a CSV en desarrollo. Se descargará un archivo con los datos filtrados.');
+    }
+
+    function generarPDF() {
+        const btnPDF = document.getElementById('btnPDF');
+        const originalHTML = btnPDF.innerHTML;
+        
+        btnPDF.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generando PDF...';
+        btnPDF.disabled = true;
+
+        fetch(`/historial/pdf/?${new URLSearchParams(window.location.search)}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Error al generar PDF');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                
+                const fecha = new Date().toISOString().split('T')[0];
+                a.download = `historial_accesos_${fecha}.pdf`;
+                
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                
+                btnPDF.innerHTML = originalHTML;
+                btnPDF.disabled = false;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al generar el PDF: ' + error.message);
+                
+                btnPDF.innerHTML = originalHTML;
+                btnPDF.disabled = false;
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const autoSubmitElements = document.querySelectorAll('select[name="estado"], select[name="por_pagina"]');
+        autoSubmitElements.forEach(element => {
+            element.addEventListener('change', function() {
+                document.getElementById('filtrosForm').submit();
+            });
+        });
+
+        const today = new Date().toISOString().split('T')[0];
+        const fechaHasta = document.querySelector('input[name="fecha_hasta"]');
+        const fechaDesde = document.querySelector('input[name="fecha_desde"]');
+        
+        if (fechaHasta) fechaHasta.max = today;
+        if (fechaDesde) fechaDesde.max = today;
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% if request.GET.estado %}estado={{ request.GET.estado }}&{% endif %}
+{% if request.GET.fecha_desde %}fecha_desde={{ request.GET.fecha_desde }}&{% endif %}
+{% if request.GET.fecha_hasta %}fecha_hasta={{ request.GET.fecha_hasta }}&{% endif %}
+{% if request.GET.usuario %}usuario={{ request.GET.usuario }}&{% endif %}
+{% if request.GET.por_pagina %}por_pagina={{ request.GET.por_pagina }}&{% endif %}
+page={{ page }}

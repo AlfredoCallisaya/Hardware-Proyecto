@@ -1,0 +1,50 @@
+{% extends "acceso/base.html" %}
+
+{% block title %}Dashboard - Sistema de Control{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Dashboard - Control de Acceso RFID</h1>
+    
+    <div id="status">
+        <p id="mensaje">Acerca una tarjeta RFID al lector...</p>
+        <div id="usuario-info"></div>
+    </div>
+</div>
+
+<script>
+    function checkRFID() {
+        fetch('/check-rfid/')
+            .then(response => response.json())
+            .then(data => {
+                const mensajeElement = document.getElementById('mensaje');
+                const usuarioInfoElement = document.getElementById('usuario-info');
+                
+                mensajeElement.textContent = data.mensaje;
+                mensajeElement.className = data.clase;
+                
+                if (data.usuario && Object.keys(data.usuario).length > 0) {
+                    usuarioInfoElement.innerHTML = `
+                        <div class="card" style="background-color: #f0f8f0;">
+                            <h3>Acceso Permitido</h3>
+                            <p><strong>Nombre:</strong> ${data.usuario.nombre}</p>
+                            <p><strong>Rol:</strong> ${data.usuario.rol}</p>
+                            <p><strong>Hora:</strong> ${new Date().toLocaleTimeString()}</p>
+                        </div>
+                    `;
+                } else {
+                    usuarioInfoElement.innerHTML = '';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('mensaje').textContent = 'Error al conectar con el servidor';
+                document.getElementById('mensaje').className = 'error';
+            });
+    }
+    
+    setInterval(checkRFID, 2000);
+    
+    checkRFID();
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends 'acceso/base.html' %}
+
+{% block title %}Debug - Sistema RFID{% endblock %}
+
+{% block page_title %}Debug del Sistema RFID{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">Estado del Sistema</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <strong>Puerto Arduino:</strong> COM4
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Baud Rate:</strong> 9600
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Estado:</strong> <span id="system-status">Verificando...</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Última respuesta:</strong> <span id="last-response">--:--:--</span>
+                        </div>
+                    </div>
+
+                    <button id="test-ajax" class="btn btn-primary mb-3">Probar Conexión AJAX</button>
+                    <button id="test-rfid" class="btn btn-info mb-3">Forzar Lectura RFID</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6>Respuestas del Servidor</h6>
+                </div>
+                <div class="card-body">
+                    <pre id="server-responses" style="height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px;">
+Esperando respuestas...
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6>Consola JavaScript</h6>
+                </div>
+                <div class="card-body">
+                    <pre id="js-console" style="height: 300px; overflow-y: auto; background: #1a1a1a; color: #00ff00; padding: 10px; font-family: monospace;">
+> Consola JavaScript iniciada
+                    </pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    class DebugSystem {
+        constructor() {
+            this.serverLog = document.getElementById('server-responses');
+            this.jsConsole = document.getElementById('js-console');
+            this.init();
+        }
+
+        init() {
+            this.logJS('Sistema de debug iniciado');
+            this.testConnection();
+        }
+
+        async testConnection() {
+            this.logJS('Probando conexión con /check-rfid/');
+            
+            try {
+                const response = await fetch('/check-rfid/');
+                this.logJS(`Status: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    this.logServer('CONEXIÓN EXITOSA');
+                    this.logServer(`Mensaje: ${data.mensaje}`);
+                    this.logServer(`Clase: ${data.clase}`);
+                    this.updateStatus('Conectado', 'success');
+                } else {
+                    this.logServer(`ERROR HTTP: ${response.status}`);
+                    this.updateStatus('Error HTTP', 'danger');
+                }
+            } catch (error) {
+                this.logJS(`Error: ${error.message}`);
+                this.logServer(`ERROR: ${error.message}`);
+                this.updateStatus('Desconectado', 'danger');
+            }
+        }
+
+        logServer(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            this.serverLog.innerHTML += `[${timestamp}] ${message}\n`;
+            this.serverLog.scrollTop = this.serverLog.scrollHeight;
+        }
+
+        logJS(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            this.jsConsole.innerHTML += `[${timestamp}] ${message}\n`;
+            this.jsConsole.scrollTop = this.jsConsole.scrollHeight;
+        }
+
+        updateStatus(status, type) {
+            const element = document.getElementById('system-status');
+            element.textContent = status;
+            element.className = type === 'success' ? 'text-success' : 'text-danger';
+            document.getElementById('last-response').textContent = new Date().toLocaleTimeString();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const debug = new DebugSystem();
+        
+        document.getElementById('test-ajax').addEventListener('click', () => {
+            debug.testConnection();
+        });
+
+        document.getElementById('test-rfid').addEventListener('click', () => {
+            debug.logJS('🔄 Forzando lectura RFID...');
+            debug.testConnection();
+        });
+    });
+</script>
+{% endblock %}
