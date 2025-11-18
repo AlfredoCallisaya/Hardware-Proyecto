@@ -93,6 +93,7 @@ def check_rfid_view(request):
     mensaje = ""
     clase = ""
     usuario_info = {}
+    edad_minima = 18 
 
     try:
         if ser is None or not ser.is_open:
@@ -116,22 +117,60 @@ def check_rfid_view(request):
                     perfil = PerfilUsuario.objects.get(uid_tarjeta=uid)
                     usuario = perfil.usuario
 
-                    HistorialAcceso.objects.create(
-                        usuario=usuario,
-                        uid_tarjeta=uid,
-                        estado="permitido",
-                        ubicacion="Entrada Principal"
-                    )
+                    # VERIFICAR EDAD
+                    if perfil.fecha_nacimiento:
+                        edad = perfil.calcular_edad()
+                        if edad is not None and edad >= edad_minima:
+                            # ACCESO PERMITIDO - Mayor de edad
+                            HistorialAcceso.objects.create(
+                                usuario=usuario,
+                                uid_tarjeta=uid,
+                                estado="permitido",
+                                ubicacion="Entrada Principal"
+                            )
 
-                    mensaje = f"ACCESO PERMITIDO - {usuario.username}"
-                    clase = "ok"
-                    usuario_info = {
-                        "nombre": usuario.get_full_name() or usuario.username,
-                        "rol": perfil.get_rol_display(),
-                        "usuario": usuario.username,
-                    }
-
-                    enviar_comando_arduino('GRANTED')
+                            mensaje = f"ACCESO PERMITIDO - {usuario.username} (Edad: {edad} años)"
+                            clase = "ok"
+                            usuario_info = {
+                                "nombre": usuario.get_full_name() or usuario.username,
+                                "rol": perfil.get_rol_display(),
+                                "edad": edad,
+                                "usuario": usuario.username,
+                            }
+                            enviar_comando_arduino('GRANTED')
+                        else:
+                            # ACCESO DENEGADO - Menor de edad
+                            HistorialAcceso.objects.create(
+                                usuario=usuario,
+                                uid_tarjeta=uid,
+                                estado="denegado",
+                                ubicacion="Entrada Principal"
+                            )
+                            mensaje = f"ACCESO DENEGADO - {usuario.username} es menor de edad ({edad} años)"
+                            clase = "error"
+                            usuario_info = {
+                                "nombre": usuario.get_full_name() or usuario.username,
+                                "rol": perfil.get_rol_display(),
+                                "edad": edad,
+                                "usuario": usuario.username,
+                            }
+                            enviar_comando_arduino('DENIED')
+                    else:
+                        # ACCESO DENEGADO - Sin fecha de nacimiento registrada
+                        HistorialAcceso.objects.create(
+                            usuario=usuario,
+                            uid_tarjeta=uid,
+                            estado="denegado",
+                            ubicacion="Entrada Principal"
+                        )
+                        mensaje = f"ACCESO DENEGADO - {usuario.username} no tiene fecha de nacimiento registrada"
+                        clase = "error"
+                        usuario_info = {
+                            "nombre": usuario.get_full_name() or usuario.username,
+                            "rol": perfil.get_rol_display(),
+                            "usuario": usuario.username,
+                        }
+                        enviar_comando_arduino('DENIED')
 
                 except PerfilUsuario.DoesNotExist:
                     HistorialAcceso.objects.create(
@@ -206,6 +245,7 @@ def gestion_usuarios_view(request):
             email = request.POST.get("email", "")
             nombre = request.POST.get("first_name", "")
             apellido = request.POST.get("last_name", "")
+            fecha_nacimiento = request.POST.get("fecha_nacimiento", "").strip()
             
             if User.objects.filter(username=username).exists():
                 messages.error(request, f"El usuario {username} ya existe")
@@ -218,13 +258,28 @@ def gestion_usuarios_view(request):
                     last_name=apellido
                 )
 
+                # Convertir fecha_nacimiento a objeto Date si se proporcionó
+                fecha_nacimiento_obj = None
+                if fecha_nacimiento:
+                    try:
+                        fecha_nacimiento_obj = datetime.strptime(fecha_nacimiento, '%Y-%m-%d').date()
+                    except ValueError:
+                        messages.warning(request, f"Formato de fecha inválido para {username}. Se guardará sin fecha de nacimiento.")
+
                 perfil = PerfilUsuario.objects.create(
                     usuario=user,
                     uid_tarjeta=uid_tarjeta if uid_tarjeta else None,
+                    fecha_nacimiento=fecha_nacimiento_obj,
                     rol=rol
                 )
 
-                messages.success(request, f"Usuario {username} creado exitosamente!")
+                # Calcular edad si se proporcionó fecha de nacimiento
+                edad_info = ""
+                if fecha_nacimiento_obj:
+                    edad = perfil.calcular_edad()
+                    edad_info = f" (Edad: {edad} años)" if edad else ""
+
+                messages.success(request, f"Usuario {username} creado exitosamente!{edad_info}")
             
         except Exception as e:
             messages.error(request, f"Error al crear usuario: {e}")
@@ -249,9 +304,26 @@ def editar_usuario_view(request, user_id):
             uid_tarjeta = request.POST.get("uid_tarjeta", "").strip()
             perfil.uid_tarjeta = uid_tarjeta if uid_tarjeta else None
             perfil.rol = request.POST.get("rol", "empleado")
+            
+            # Actualizar fecha de nacimiento
+            fecha_nacimiento = request.POST.get("fecha_nacimiento", "").strip()
+            if fecha_nacimiento:
+                try:
+                    perfil.fecha_nacimiento = datetime.strptime(fecha_nacimiento, '%Y-%m-%d').date()
+                except ValueError:
+                    messages.warning(request, f"Formato de fecha inválido. No se actualizó la fecha de nacimiento.")
+            else:
+                perfil.fecha_nacimiento = None
+                
             perfil.save()
             
-            messages.success(request, f"Usuario {usuario.username} actualizado exitosamente!")
+            # Mostrar información de edad actualizada
+            edad_info = ""
+            if perfil.fecha_nacimiento:
+                edad = perfil.calcular_edad()
+                edad_info = f" (Edad actual: {edad} años)" if edad else ""
+            
+            messages.success(request, f"Usuario {usuario.username} actualizado exitosamente!{edad_info}")
             
         except Exception as e:
             messages.error(request, f"Error al actualizar usuario: {e}")
