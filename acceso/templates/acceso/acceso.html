@@ -116,6 +116,31 @@
         animation: pulse-red 2s infinite;
     }
 
+    .status-menor-edad {
+        color: #ff6b00;
+        border: 3px solid #ff6b00;
+        background: #ffe8d6;
+        animation: pulse-orange 2s infinite;
+    }
+
+    .status-sin-fecha {
+        color: #6f42c1;
+        border: 3px solid #6f42c1;
+        background: #e9ecef;
+        animation: pulse-purple 2s infinite;
+    }
+    @keyframes pulse-orange {
+        0% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.4); }
+        70% { box-shadow: 0 0 0 20px rgba(255, 107, 0, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+    }
+
+    @keyframes pulse-purple {
+        0% { box-shadow: 0 0 0 0 rgba(111, 66, 193, 0.4); }
+        70% { box-shadow: 0 0 0 20px rgba(111, 66, 193, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(111, 66, 193, 0); }
+    }
+
     @keyframes pulse-green {
         0% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.4); }
         70% { box-shadow: 0 0 0 20px rgba(25, 135, 84, 0); }
@@ -200,32 +225,73 @@
                 this.actualizarContadores();
             }
 
+            // DETECTAR DIFERENTES TIPOS DE ERRORES
             if (data.mensaje.includes('PERMITIDO')) {
-                
+                // ACCESO PERMITIDO - Mayor de edad
                 indicator.className = 'status-granted';
-                message.innerHTML = 'ACCESO AUTORIZADO';
+                message.innerHTML = '✅ ACCESO AUTORIZADO';
                 this.mostrarInfoUsuario(data.usuario);
                 this.agregarEvento(data.usuario, 'permitido', data.mensaje);
                 
-            } else if (data.mensaje.includes('DENEGADO')) {
-               
+            } else if (data.mensaje.includes('menor de edad')) {
+                // ACCESO DENEGADO - Menor de edad (mensaje específico)
                 indicator.className = 'status-denied';
-                message.innerHTML = 'ACCESO DENEGADO';
+                message.innerHTML = '🚫 MENOR DE EDAD';
+                if (data.usuario && data.usuario.nombre) {
+                    this.mostrarInfoUsuario(data.usuario);
+                    this.agregarEvento(data.usuario, 'denegado', data.mensaje);
+                } else {
+                    this.ocultarInfoUsuario();
+                    this.agregarEvento({nombre: 'USUARIO'}, 'denegado', data.mensaje);
+                }
+                
+            } else if (data.mensaje.includes('no tiene fecha de nacimiento')) {
+                // ACCESO DENEGADO - Sin fecha de nacimiento
+                indicator.className = 'status-denied';
+                message.innerHTML = '📝 FECHA NO REGISTRADA';
+                if (data.usuario && data.usuario.nombre) {
+                    this.mostrarInfoUsuario(data.usuario);
+                    this.agregarEvento(data.usuario, 'denegado', data.mensaje);
+                } else {
+                    this.ocultarInfoUsuario();
+                    this.agregarEvento({nombre: 'USUARIO'}, 'denegado', data.mensaje);
+                }
+                
+            } else if (data.mensaje.includes('DENEGADO') && data.mensaje.includes('Tarjeta no registrada')) {
+                // ACCESO DENEGADO - Tarjeta no registrada
+                indicator.className = 'status-denied';
+                message.innerHTML = '❌ TARJETA NO REGISTRADA';
                 this.ocultarInfoUsuario();
                 this.agregarEvento({nombre: 'TARJETA NO REGISTRADA'}, 'denegado', data.mensaje);
                 
-            } else if (data.mensaje.includes('Error') || data.mensaje.includes('desconectado')) {
-              
+            } else if (data.mensaje.includes('DENEGADO')) {
+                // ACCESO DENEGADO - Otros casos
                 indicator.className = 'status-denied';
-                message.innerHTML = '❌ ' + data.mensaje;
+                message.innerHTML = '❌ ACCESO DENEGADO';
+                if (data.usuario && data.usuario.nombre) {
+                    this.mostrarInfoUsuario(data.usuario);
+                    this.agregarEvento(data.usuario, 'denegado', data.mensaje);
+                } else {
+                    this.ocultarInfoUsuario();
+                    this.agregarEvento({nombre: 'USUARIO'}, 'denegado', data.mensaje);
+                }
+                
+            } else if (data.mensaje.includes('Error') || data.mensaje.includes('desconectado')) {
+                // ERROR DE CONEXIÓN
+                indicator.className = 'status-denied';
+                message.innerHTML = '🔌 ' + data.mensaje;
                 this.ocultarInfoUsuario();
             } else {
+                // ESTADO NORMAL - Esperando
                 indicator.className = 'status-pending';
-                message.innerHTML = 'SISTEMA ACTIVO';
+                message.innerHTML = '🎯 SISTEMA ACTIVO';
+                message.innerHTML = '<i class="fas fa-rfid fa-2x mb-3"></i><br>SISTEMA ACTIVO';
                 this.ocultarInfoUsuario();
             }
 
-            if (data.mensaje.includes('PERMITIDO') || data.mensaje.includes('DENEGADO')) {
+            // Resetear después de mostrar resultado
+            if (data.mensaje.includes('PERMITIDO') || data.mensaje.includes('DENEGADO') || 
+                data.mensaje.includes('menor de edad') || data.mensaje.includes('no tiene fecha')) {
                 setTimeout(() => this.resetearMonitor(), 3000);
             }
         }
