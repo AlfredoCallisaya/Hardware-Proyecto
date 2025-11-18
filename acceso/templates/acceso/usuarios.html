@@ -36,6 +36,7 @@
                                 <tr>
                                     <th>Usuario</th>
                                     <th>Nombre Completo</th>
+                                    <th>Edad</th>
                                     <th>UID Tarjeta</th>
                                     <th>Rol</th>
                                     <th>Fecha Registro</th>
@@ -66,6 +67,15 @@
                                         {% endif %}
                                     </td>
                                     <td>
+                                        <!-- CORREGIDO: Esta es la columna EDAD -->
+                                        {% if usuario.fecha_nacimiento %}
+                                            {{ usuario.calcular_edad }} años
+                                        {% else %}
+                                            <span class="text-muted">No registrada</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <!-- CORREGIDO: Esta es la columna UID Tarjeta -->
                                         {% if usuario.uid_tarjeta %}
                                             <code class="bg-light p-1 rounded">{{ usuario.uid_tarjeta }}</code>
                                         {% else %}
@@ -87,7 +97,7 @@
                                             <button class="btn btn-sm btn-outline-primary" 
                                                     data-bs-toggle="modal" 
                                                     data-bs-target="#modalEditarUsuario"
-                                                    onclick="cargarDatosUsuario({{ usuario.id }}, '{{ usuario.usuario.username }}', '{{ usuario.usuario.first_name }}', '{{ usuario.usuario.last_name }}', '{{ usuario.usuario.email }}', '{{ usuario.rol }}', '{{ usuario.uid_tarjeta|default:"" }}')">
+                                                    onclick="cargarDatosUsuario({{ usuario.id }}, '{{ usuario.usuario.username }}', '{{ usuario.usuario.first_name }}', '{{ usuario.usuario.last_name }}', '{{ usuario.usuario.email }}', '{{ usuario.rol }}', '{{ usuario.uid_tarjeta|default:"" }}', '{{ usuario.fecha_nacimiento|date:"Y-m-d"|default:"" }}')">
                                                 <i class="fas fa-edit"></i> Editar
                                             </button>
                                             <button class="btn btn-sm btn-outline-danger" 
@@ -156,6 +166,14 @@
                             </div>
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Nacimiento *</label>
+                        <input type="date" class="form-control" name="fecha_nacimiento" 
+                            max="{% now 'Y-m-d' %}" required>
+                        <small class="form-text text-muted">
+                            Requerido para validación de edad (mínimo 18 años)
+                        </small>
+                    </div>
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
@@ -208,18 +226,25 @@
             <form id="formEditarUsuario" method="post">
                 {% csrf_token %}
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Nombre de Usuario</label>
-                                <input type="text" id="edit-username" class="form-control" readonly>
-                                <small class="form-text text-muted">El nombre de usuario no se puede modificar</small>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre de Usuario</label>
+                                    <input type="text" id="edit-username" class="form-control" readonly>
+                                    <small class="form-text text-muted">El nombre de usuario no se puede modificar</small>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Fecha de Registro</label>
-                                <input type="text" id="edit-fecha-registro" class="form-control" readonly>
+                            <div class="col-md-6">
+                                <!-- CORREGIDO: Fecha de nacimiento en su propia columna -->
+                                <div class="mb-3">
+                                    <label class="form-label">Fecha de Nacimiento *</label>
+                                    <input type="date" class="form-control" name="fecha_nacimiento" id="editarFechaNacimiento"
+                                        max="{% now 'Y-m-d' %}" required>
+                                    <small class="form-text text-muted">
+                                        Requerido para validación de edad (mínimo 18 años)
+                                    </small>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -355,8 +380,8 @@
 
 {% block extra_js %}
 <script>
-    function cargarDatosUsuario(userId, username, firstName, lastName, email, rol, uidTarjeta) {
-       
+    function cargarDatosUsuario(userId, username, firstName, lastName, email, rol, uidTarjeta, fechaNacimiento) {
+        // CORREGIDO: Agregado el parámetro fechaNacimiento
         document.getElementById('edit-user-id').value = userId;
         document.getElementById('edit-username').value = username;
         document.getElementById('edit-first-name').value = firstName || '';
@@ -364,13 +389,16 @@
         document.getElementById('edit-email').value = email || '';
         document.getElementById('edit-rol').value = rol;
         document.getElementById('edit-uid-tarjeta').value = uidTarjeta || '';
+        document.getElementById('editarFechaNacimiento').value = fechaNacimiento || '';
         
-  
+        // Actualizar action del formulario
         document.getElementById('formEditarUsuario').action = `/editar-usuario/${userId}/`;
         
+        // Actualizar título del modal
         document.querySelector('#modalEditarUsuario .modal-title').textContent = `✏️ Editar Usuario: ${username}`;
+        
+        console.log('Datos cargados:', { userId, username, fechaNacimiento });
     }
-
     document.addEventListener('DOMContentLoaded', function() {
         const modalEliminar = document.getElementById('modalEliminarUsuario');
         modalEliminar.addEventListener('show.bs.modal', function(event) {
