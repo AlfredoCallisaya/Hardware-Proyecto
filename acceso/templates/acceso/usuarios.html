@@ -38,7 +38,7 @@
                                     <th>Nombre Completo</th>
                                     <th>Edad</th>
                                     <th>UID Tarjeta</th>
-                                    <th>Rol</th>
+                                    <th> </th>
                                     <th>Fecha Registro</th>
                                     <th class="text-center">Acciones</th>
                                 </tr>
@@ -82,7 +82,7 @@
                                             <span class="text-muted">No asignada</span>
                                         {% endif %}
                                     </td>
-                                    <td>
+                                    <!--<td>
                                         <span class="badge 
                                             {% if usuario.rol == 'admin' %}bg-danger
                                             {% elif usuario.rol == 'seguridad' %}bg-warning
@@ -90,7 +90,8 @@
                                             {% else %}bg-primary{% endif %}">
                                             {{ usuario.get_rol_display }}
                                         </span>
-                                    </td>
+                                    </td>-->
+                                    <td> </td>
                                     <td>{{ usuario.fecha_creacion|date:"d/m/Y H:i" }}</td>
                                     <td>
                                         <div class="d-flex justify-content-center gap-2">
@@ -147,7 +148,7 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Contraseña *</label>
-                                <input type="password" name="password" class="form-control" required>
+                                <!--<input type="password" name="password" class="form-control" required>-->
                                 <small class="form-text text-muted">Solo necesaria para crear el usuario</small>
                             </div>
                         </div>
@@ -183,13 +184,13 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Rol</label>
+                                <!--<label class="form-label">Rol</label>
                                 <select name="rol" class="form-select">
                                     <option value="empleado">Empleado</option>
                                     <option value="admin">Administrador</option>
                                     <option value="seguridad">Personal de Seguridad</option>
                                     <option value="visitante">Visitante</option>
-                                </select>
+                                </select>-->
                             </div>
                         </div>
                     </div>
@@ -271,13 +272,13 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Rol</label>
+                                <!--<label class="form-label">Rol</label>
                                 <select name="rol" id="edit-rol" class="form-select">
                                     <option value="empleado">Empleado</option>
                                     <option value="admin">Administrador</option>
                                     <option value="seguridad">Personal de Seguridad</option>
                                     <option value="visitante">Visitante</option>
-                                </select>
+                                </select>-->
                             </div>
                         </div>
                     </div>
@@ -387,7 +388,7 @@
         document.getElementById('edit-first-name').value = firstName || '';
         document.getElementById('edit-last-name').value = lastName || '';
         document.getElementById('edit-email').value = email || '';
-        document.getElementById('edit-rol').value = rol;
+        /*document.getElementById('edit-rol').value = rol;*/
         document.getElementById('edit-uid-tarjeta').value = uidTarjeta || '';
         document.getElementById('editarFechaNacimiento').value = fechaNacimiento || '';
         
